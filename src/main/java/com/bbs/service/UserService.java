@@ -1,0 +1,61 @@
+package com.bbs.service;
+
+import com.bbs.entity.User;
+import com.bbs.mapper.UserMapper;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+
+import java.text.SimpleDateFormat;
+import java.time.Instant;
+import java.time.LocalDateTime;
+import java.time.ZoneOffset;
+
+@Service
+public class UserService {
+    @Autowired
+    private UserMapper userMapper;
+
+    public int register(User user) {
+        // 后期加密、jwt令牌
+        if (userMapper.findByUsername(user.getUsername()) != null) {// 用户名已存在
+            return -1;
+        }
+        user.setCreatedAt(LocalDateTime.now());
+        userMapper.insert(user);
+        return userMapper.findByUsername(user.getUsername()).getId();
+    }
+
+    public int login(User user) {
+        User userGet = userMapper.findByUsername(user.getUsername());
+        if (userGet != null) {//用户名存在
+            if (userGet.getPassword().equals(user.getPassword())) {// 密码正确
+                userGet.setLastLogin(LocalDateTime.now());
+                userMapper.update(userGet);
+                return userGet.getId();
+            }
+            return -2;// 密码错误
+        }
+        return -1;// 用户名未注册
+    }
+
+    public User findUserById(Integer userId) {
+        return userMapper.findById(userId);
+    }
+
+    public void deleteUserById(Integer userId) {
+        userMapper.deleteById(userId);
+    }
+
+    public Integer update(User user) {
+        User userGet1 = userMapper.findByUsername(user.getUsername());
+        if (userGet1 != null && !userGet1.getId().equals(user.getId())) {
+            return -1;// 用户名已存在
+        }
+        User userGet2 = userMapper.findByEmail(user.getEmail());
+        if (userGet2 != null && !userGet2.getId().equals(user.getId())) {
+            return -2;// 邮箱已存在
+        }
+        userMapper.update(user);
+        return user.getId();
+    }
+}

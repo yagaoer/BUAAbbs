@@ -1,6 +1,7 @@
 package com.bbs.controller;
 
 import com.bbs.Result.CommonResult;
+import com.bbs.dto.UserTagDto;
 import com.bbs.entity.User;
 import com.bbs.service.UserService;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -22,7 +23,10 @@ public class UserController {
     public CommonResult register(@RequestBody User user) {
         Integer userId = userService.register(user);
         if (userId == -1) {
-            return CommonResult.failed("用户已注册，请登录");
+            return CommonResult.failed("该用户名已注册");
+        }
+        if (userId == -2) {
+            return CommonResult.failed("该邮箱已注册");
         }
         return CommonResult.success(userId, "注册成功");
     }
@@ -59,7 +63,7 @@ public class UserController {
     }
 
     /**
-     * 删除员工
+     * 删除用户
      * @param userId
      * @return
      */
@@ -73,6 +77,11 @@ public class UserController {
         return CommonResult.success(userId);
     }
 
+    /**
+     * 更新用户信息
+     * @param user
+     * @return
+     */
     @PostMapping("/update")
     public CommonResult update(@RequestBody User user) {
         Integer userId = userService.update(user);
@@ -82,6 +91,17 @@ public class UserController {
         if (userId == -2) {
             return CommonResult.failed("邮箱已存在");
         }
-        return CommonResult.success(userId);
+        return CommonResult.success(userId, "编辑成功");
+    }
+
+    /**
+     * 用户关注标签
+     * @param userTagDto
+     * @return
+     */
+    @PostMapping("/focusTag")
+    public CommonResult focusTag(@RequestBody UserTagDto userTagDto) {
+        userService.focusTag(userTagDto);
+        return CommonResult.success(userTagDto.getUserId());
     }
 }

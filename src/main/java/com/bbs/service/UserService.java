@@ -1,5 +1,6 @@
 package com.bbs.service;
 
+import com.bbs.dto.UserTagDto;
 import com.bbs.entity.User;
 import com.bbs.mapper.UserMapper;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -19,6 +20,9 @@ public class UserService {
         // 后期加密、jwt令牌
         if (userMapper.findByUsername(user.getUsername()) != null) {// 用户名已存在
             return -1;
+        }
+        if (userMapper.findByEmail(user.getEmail()) != null) {// 邮箱已存在
+            return -2;
         }
         user.setCreatedAt(LocalDateTime.now());
         userMapper.insert(user);
@@ -57,5 +61,9 @@ public class UserService {
         }
         userMapper.update(user);
         return user.getId();
+    }
+
+    public void focusTag(UserTagDto userTagDto) {
+        userMapper.insertUserTag(userTagDto);
     }
 }

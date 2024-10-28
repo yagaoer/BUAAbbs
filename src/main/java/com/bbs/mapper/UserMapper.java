@@ -1,5 +1,6 @@
 package com.bbs.mapper;
 
+import com.bbs.dto.UserTagDto;
 import com.bbs.entity.User;
 import org.apache.ibatis.annotations.*;
 
@@ -21,4 +22,10 @@ public interface UserMapper {
     User findByEmail(String email);
 
     void update(User user);
+
+    @Insert("INSERT INTO usertags (user_id, tag) VALUES (#{userId}, #{tag})")
+    void insertUserTag(UserTagDto userTagDto);
+
+    @Select("SELECT count(*) FROM usertags WHERE tag = #{tag}")
+    Integer countTagFocus(String tag);
 }

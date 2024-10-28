@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.bbs.mapper.PostMapper">
+    <sql id="Base_Column_List">
+        post_id, user_id, post_area, post_type, post_title, created_at
+    </sql>
+    <insert id="insertPost" useGeneratedKeys="true" keyProperty="postId">
+        INSERT INTO posts (user_id, post_area, post_type, post_title, created_at)
+        VALUES (#{userId}, #{postArea}, #{postType}, #{postTitle}, #{createdAt})
+    </insert>
+    <insert id="insertPostTag" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO posttags (post_id, tag)
+        VALUES (#{postId}, #{tag})
+    </insert>
+    <insert id="insertPostContent" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO postcontents (post_id, type, data)
+        VALUES (#{postId}, #{type}, #{data})
+    </insert>
+    <select id="pageQuery" resultType="com.bbs.entity.Post">
+        SELECT
+        distinct posts.post_id, posts.user_id, posts.post_area, posts.post_type, posts.post_title, posts.created_at
+        FROM posts
+        JOIN posttags
+        ON posts.post_id = posttags.post_id
+        WHERE 1=1
+        <if test="postType != null">
+            AND posts.post_type = #{postType}
+        </if>
+        <if test="tag != null">
+            AND posttags.tag = #{tag}
+        </if>
+        <if test="postArea != 0">
+            AND posts.postArea = #{postArea}
+        </if>
+        LIMIT ${pageSize*(pageNumber-1)},#{pageSize}
+    </select>
+    <select id="searchPostTags" resultType="java.lang.String">
+        SELECT tag FROM posttags WHERE post_id = #{postId}
+    </select>
+    <select id="searchPostContents" resultType="com.bbs.dto.PostContentDto">
+        SELECT type, data FROM postcontents WHERE post_id = #{postId}
+    </select>
+    <select id="searchAllTags" resultType="java.lang.String">
+        SELECT DISTINCT tag FROM posttags
+        LIMIT ${pageSize*(pageNumber-1)},#{pageSize}
+    </select>
+    <select id="countByTypeTagArea" resultType="java.lang.Integer">
+        SELECT count(distinct posts.post_id)
+        FROM posts
+        JOIN posttags
+        ON posts.post_id = posttags.post_id
+        WHERE 1=1
+        <if test="postType != null">
+            AND posts.post_type = #{postType}
+        </if>
+        <if test="tag != null">
+            AND posttags.tag = #{tag}
+        </if>
+        <if test="postArea != 0">
+            AND posts.postArea = #{postArea}
+        </if>
+    </select>
+</mapper>

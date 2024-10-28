@@ -22,4 +22,5 @@ public class User {
     private LocalDateTime createdAt;
     private LocalDateTime lastLogin;
     private String profile;
+    private String avatar;
 }

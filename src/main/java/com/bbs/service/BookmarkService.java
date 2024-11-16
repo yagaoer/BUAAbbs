@@ -87,4 +87,8 @@ public class BookmarkService {
         }
         return postDtos;
     }
+
+    public void cancelBookmark(LikeBookmarkDto likeBookmarkDto) {
+        bookmarkMapper.deleteBookmark(likeBookmarkDto);
+    }
 }

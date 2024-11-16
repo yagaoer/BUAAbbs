@@ -1,6 +1,7 @@
 package com.bbs.mapper;
 
 import com.bbs.dto.PostContentDto;
+import com.bbs.entity.Comment;
 import com.bbs.entity.Post;
 import com.bbs.entity.PostContent;
 import com.bbs.entity.PostTag;
@@ -44,4 +45,6 @@ public interface PostMapper {
 
     @Select("SELECT count(DISTINCT tag) FROM posttags")
     Integer countTags();
+
+    void insertComment(Comment comment);
 }

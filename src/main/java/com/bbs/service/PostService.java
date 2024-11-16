@@ -189,4 +189,28 @@ public class PostService {
         }
         return new PageResult(postMapper.countTags(), tagDtos);
     }
+
+    public CommentDto createComment(CreateCommentDto createCommentDto) {
+        Comment comment = new Comment();
+        // postId userId content createdAt
+        comment.setPostId(createCommentDto.getPostId());
+        comment.setUserId(createCommentDto.getCmtAuthorId());
+        comment.setContent(createCommentDto.getContent());
+        comment.setCreatedAt(LocalDateTime.now());
+        postMapper.insertComment(comment);
+
+        CommentDto commentDto = new CommentDto();
+        // cmtId cmtContent cmtPublishDate
+        commentDto.setCmtId(comment.getCommentId());
+        commentDto.setCmtContent(comment.getContent());
+        commentDto.setCmtPublishDate(comment.getCreatedAt());
+        // cmtAuthor
+        AuthorDto cmtAuthor = new AuthorDto();
+        User cmtUser = userMapper.findById(comment.getUserId());
+        cmtAuthor.setAvatar(cmtUser.getAvatar());
+        cmtAuthor.setName(cmtUser.getUsername());
+        commentDto.setCmtAuthor(cmtAuthor);
+
+        return commentDto;
+    }
 }

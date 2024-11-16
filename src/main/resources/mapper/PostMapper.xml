@@ -17,12 +17,18 @@
         INSERT INTO postcontents (post_id, type, data)
         VALUES (#{postId}, #{type}, #{data})
     </insert>
+    <insert id="insertComment" useGeneratedKeys="true" keyProperty="commentId">
+        INSERT INTO comments (post_id, user_id, content, created_at)
+        VALUES (#{postId}, #{userId}, #{content}, #{createdAt})
+    </insert>
     <select id="pageQuery" resultType="com.bbs.entity.Post">
         SELECT
         distinct posts.post_id, posts.user_id, posts.post_area, posts.post_type, posts.post_title, posts.created_at
         FROM posts
-        JOIN posttags
-        ON posts.post_id = posttags.post_id
+        <if test="tag != null">
+            JOIN posttags
+            ON posts.post_id = posttags.post_id
+        </if>
         WHERE 1=1
         <if test="postType != null">
             AND posts.post_type = #{postType}
@@ -31,7 +37,7 @@
             AND posttags.tag = #{tag}
         </if>
         <if test="postArea != 0">
-            AND posts.postArea = #{postArea}
+            AND posts.post_area = #{postArea}
         </if>
         LIMIT ${pageSize*(pageNumber-1)},#{pageSize}
     </select>
@@ -58,7 +64,7 @@
             AND posttags.tag = #{tag}
         </if>
         <if test="postArea != 0">
-            AND posts.postArea = #{postArea}
+            AND posts.post_area = #{postArea}
         </if>
     </select>
 </mapper>

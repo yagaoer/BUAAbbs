@@ -1,16 +1,9 @@
 package com.bbs.controller;
 
 import com.bbs.Result.CommonResult;
-import com.bbs.Result.PageResult;
-import com.bbs.dto.CreatePostDto;
-import com.bbs.dto.LikeBookmarkDto;
-import com.bbs.dto.PostDetailDto;
-import com.bbs.dto.PostDto;
-import com.bbs.entity.Comment;
-import com.bbs.entity.Post;
+import com.bbs.dto.*;
 import com.bbs.service.CommentService;
 import com.bbs.service.LikeService;
-import com.bbs.service.PostService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
@@ -33,6 +26,17 @@ public class LikeController {
     public CommonResult createLike(@RequestBody LikeBookmarkDto likeBookmarkDto) {
         likeService.createLike(likeBookmarkDto);
         return CommonResult.success("点赞成功");
+    }
+
+    /**
+     * 取消点赞
+     * @param likeBookmarkDto
+     * @return
+     */
+    @PostMapping("/cancel")
+    public CommonResult cancelLike(@RequestBody LikeBookmarkDto likeBookmarkDto) {
+        likeService.cancelLike(likeBookmarkDto);
+        return CommonResult.success("取消点赞成功");
     }
 
     /**

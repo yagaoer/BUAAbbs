@@ -31,9 +31,13 @@ server:
 
 spring:
   datasource:
-    url: jdbc:mysql://localhost:3306/buaabbs # 修改成本地数据库
-    username: root # 用户名
-    password: password # 密码
+#    url: jdbc:mysql://localhost:3306/buaabbs # 修改成本地数据库
+#    username: root # 用户名
+#    password: password # 密码
+#    driver-class-name: com.mysql.jdbc.Driver
+    url: jdbc:mysql://120.46.3.97:3306/h_db22371032 # gaussDB数据库
+    username: u22371032 # 用户名
+    password: Aa863144 # 密码
     driver-class-name: com.mysql.jdbc.Driver
 
 mybatis:

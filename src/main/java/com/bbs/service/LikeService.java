@@ -92,4 +92,8 @@ public class LikeService {
         }
         return postDtos;
     }
+
+    public void cancelLike(LikeBookmarkDto likeBookmarkDto) {
+        likeMapper.deleteLike(likeBookmarkDto);
+    }
 }

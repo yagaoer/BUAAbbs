@@ -4,6 +4,7 @@ import com.bbs.dto.AuthorDto;
 import com.bbs.dto.LikeBookmarkDto;
 import com.bbs.dto.PostContentDto;
 import com.bbs.dto.PostDto;
+import com.bbs.entity.LikeBookmark;
 import com.bbs.entity.Post;
 import com.bbs.entity.User;
 import com.bbs.mapper.*;
@@ -30,16 +31,20 @@ public class BookmarkService {
     private LikeMapper likeMapper;
 
     public void createBookmark(LikeBookmarkDto likeBookmarkDto) {
-        bookmarkMapper.insertBookmark(likeBookmarkDto);
+        LikeBookmark likeBookmark = new LikeBookmark();
+        likeBookmark.setUserId(likeBookmarkDto.getUserId());
+        likeBookmark.setPostId(likeBookmarkDto.getPostId());
+        likeBookmark.setCreateTime(LocalDateTime.now());
+        bookmarkMapper.insertBookmark(likeBookmark);
     }
 
     public List<PostDto> getPosts(Integer userId) {
-        List<Post> posts = bookmarkMapper.getPostsByUserId(userId);
+        List<Integer> postIds = bookmarkMapper.getPostsByUserId(userId);
         List<PostDto> postDtos = new ArrayList<>();
 
-        for (int i = 0; i < posts.size(); i++) {
+        for (int i = 0; i < postIds.size(); i++) {
             // postId postTitle postPublishDate;
-            Post post = posts.get(i);
+            Post post = postMapper.searchPostById(postIds.get(i));
             PostDto postDto = new PostDto();
             postDto.setPostId(post.getPostId());
             postDto.setPostTitle(post.getPostTitle());

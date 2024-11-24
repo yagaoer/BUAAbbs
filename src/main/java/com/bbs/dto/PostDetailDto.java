@@ -22,6 +22,8 @@ public class PostDetailDto {
     private Integer postCommentNum;
     private Integer postLikeNum;
     private Integer postBookmarkNum;
+    private Boolean isLiked;
+    private Boolean isBookmarked;
     private List<PostContentDto> postContents;
     // cmt
     List<CommentDto> comments;

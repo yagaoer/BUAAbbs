@@ -3,16 +3,20 @@ package com.bbs.controller;
 import com.bbs.Result.CommonResult;
 import com.bbs.dto.UserTagDto;
 import com.bbs.entity.User;
+import com.bbs.service.PostService;
 import com.bbs.service.UserService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 @RestController
 @RequestMapping("/users")
 public class UserController {
     @Autowired
     private UserService userService;
+    @Autowired
+    private PostService postService;
 
     /**
      * 用户注册
@@ -95,13 +99,35 @@ public class UserController {
     }
 
     /**
-     * 用户关注标签
+     * 上传头像
+     * @param img
+     * @return
+     */
+    @PostMapping("/updateAvatar/{userId}")
+    public CommonResult updateAvatar(@RequestParam("avatar") MultipartFile img, @PathVariable Integer userId) {
+        String url = userService.uploadAvatar(img, userId);
+        return CommonResult.success(url, "头像上传成功");
+    }
+
+    /**
+     * 用户关注Tag
      * @param userTagDto
      * @return
      */
     @PostMapping("/focusTag")
     public CommonResult focusTag(@RequestBody UserTagDto userTagDto) {
         userService.focusTag(userTagDto);
-        return CommonResult.success(userTagDto.getUserId());
+        return CommonResult.success(userTagDto.getUserId(), "话题关注成功");
+    }
+
+    /**
+     * 用户取消关注Tag
+     * @param userTagDto
+     * @return
+     */
+    @PostMapping("/cancelFocusTag")
+    public CommonResult cancelFocusTag(@RequestBody UserTagDto userTagDto) {
+        userService.cancelFocusTag(userTagDto);
+        return CommonResult.success(userTagDto.getUserId(), "话题取关成功");
     }
 }

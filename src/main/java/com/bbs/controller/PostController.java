@@ -42,7 +42,7 @@ public class PostController {
     @GetMapping("/getTag/{postType}/{tag}/{pageNumber}/{pageSize}")
     public CommonResult getByTag(@PathVariable String postType, @PathVariable String tag,
                                  @PathVariable int pageNumber, @PathVariable int pageSize) {
-        PageResult result = postService.getPosts(postType, 0, pageNumber, pageSize, tag);
+        PageResult result = postService.getPosts(postType, 0, pageNumber, pageSize, tag, null);
         return CommonResult.success(result);
     }
 
@@ -54,18 +54,30 @@ public class PostController {
     @GetMapping("/get/{postType}/{postArea}/{pageNumber}/{pageSize}")
     public CommonResult getAll(@PathVariable String postType, @PathVariable int postArea,
                                @PathVariable int pageNumber, @PathVariable int pageSize) {
-        PageResult result = postService.getPosts(postType, postArea, pageNumber, pageSize, null);
+        PageResult result = postService.getPosts(postType, postArea, pageNumber, pageSize, null, null);
         return CommonResult.success(result);
     }
 
     /**
-     * 根据ID获取帖子（问题）
+     * 获取最热帖子/问题
+     * @param postType
+     * @param hotType
+     * @return
+     */
+    @GetMapping("/get/hot/{postType}/{hotType}")
+    public CommonResult getHot(@PathVariable String postType, @PathVariable String hotType) {
+        PageResult result = postService.getHot(postType, hotType);
+        return CommonResult.success(result);
+    }
+
+    /**
+     * 根据ID获取帖子/问题
      * @param postId
      * @return
      */
-    @GetMapping("/getID/{postId}")
-    public CommonResult getByID(@PathVariable Integer postId) {
-        PostDetailDto postDetailDto = postService.getPostDetailById(postId);
+    @GetMapping("/getID/{postId}/{userId}")
+    public CommonResult getByID(@PathVariable Integer postId, @PathVariable Integer userId) {
+        PostDetailDto postDetailDto = postService.getPostDetailById(postId, userId);
         return CommonResult.success(postDetailDto);
     }
 
@@ -75,9 +87,19 @@ public class PostController {
      * @param pageSize
      * @return
      */
-    @GetMapping("/getAllTags/{pageNumber}/{pageSize}")
-    public CommonResult getAllTags(@PathVariable int pageNumber, @PathVariable int pageSize) {
-        PageResult result = postService.getTags(pageNumber, pageSize);
+    @GetMapping("/getAllTags/{userId}/{pageNumber}/{pageSize}")
+    public CommonResult getAllTags(@PathVariable Integer userId, @PathVariable int pageNumber, @PathVariable int pageSize) {
+        PageResult result = postService.getTags(userId, pageNumber, pageSize);
+        return CommonResult.success(result);
+    }
+
+    /**
+     * 获取所有Tag,按热度排序
+     * @return
+     */
+    @GetMapping("/getAllTags/hot/{userId}")
+    public CommonResult getTagsHot(@PathVariable Integer userId) {
+        PageResult result = postService.getTagsHot(userId);
         return CommonResult.success(result);
     }
 
@@ -90,5 +112,29 @@ public class PostController {
     public CommonResult createComment(@RequestBody CreateCommentDto createCommentDto) {
         CommentDto commentDto = postService.createComment(createCommentDto);
         return CommonResult.success(commentDto);
+    }
+
+    /**
+     * 获取用户所有帖子/问题
+     * @param userId
+     * @return
+     */
+    @GetMapping("/user/{postType}/{userId}/{pageNumber}/{pageSize}")
+    public CommonResult pageGetByUser(@PathVariable String postType, @PathVariable Integer userId,
+                                      @PathVariable int pageNumber, @PathVariable int pageSize) {
+        PageResult result = postService.getPosts(postType, 0, pageNumber, pageSize, null, userId);
+        return CommonResult.success(result);
+    }
+
+    /**
+     * 搜索接口
+     * @param findType
+     * @param target
+     * @return
+     */
+    @GetMapping("/find/{findType}/{target}")
+    public CommonResult find(@PathVariable String findType, @PathVariable String target) {
+        PageResult result = postService.find(findType, target);
+        return CommonResult.success(result);
     }
 }

@@ -73,6 +73,7 @@ CREATE TABLE likes (
     `id` int NOT NULL AUTO_INCREMENT,
     `post_id` int NOT NULL,
     `user_id` int NOT NULL,
+    `create_time` datetime DEFAULT NULL,
     PRIMARY KEY (`id`),
     UNIQUE(post_id, user_id), -- 防止用户对同一帖子多次点赞
     FOREIGN KEY (post_id) REFERENCES posts(post_id),
@@ -84,8 +85,22 @@ CREATE TABLE bookmarks (
     `id` int NOT NULL AUTO_INCREMENT,
     `post_id` int NOT NULL,
     `user_id` int NOT NULL,
+    `create_time` datetime DEFAULT NULL,
     PRIMARY KEY (`id`),
     UNIQUE(post_id, user_id), -- 防止用户对同一帖子多次点赞
     FOREIGN KEY (post_id) REFERENCES posts(post_id),
     FOREIGN KEY (user_id) REFERENCES users(id)
+);
+
+-- 创建消息表 (chats)
+CREATE TABLE chats (
+    `chat_id` int NOT NULL AUTO_INCREMENT,
+    `from_id` int NOT NULL,
+    `to_id` int NOT NULL,
+    `message` varchar(255) NOT NULL,
+    `created_at` datetime DEFAULT NULL,
+    PRIMARY KEY (`chat_id`),
+    UNIQUE(from_id, to_id), -- 防止重复添加好友
+    FOREIGN KEY (from_id) REFERENCES users(id),
+    FOREIGN KEY (to_id) REFERENCES users(id)
 );

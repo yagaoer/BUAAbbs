@@ -12,4 +12,5 @@ import lombok.NoArgsConstructor;
 public class TagDto {
     private String tag;
     private Integer tagPersonNum;
+    private Boolean isFocus;
 }

@@ -5,7 +5,6 @@ import com.bbs.entity.Comment;
 import com.bbs.entity.Post;
 import com.bbs.entity.PostContent;
 import com.bbs.entity.PostTag;
-import org.apache.ibatis.annotations.Insert;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 import org.apache.ibatis.annotations.Select;
@@ -27,9 +26,12 @@ public interface PostMapper {
 
     void insertPostContent(PostContent postContent);
 
-    List<Post> pageQuery(@Param("postType") String postType, @Param("postArea") int postArea, @Param("pageNumber") int pageNumber, @Param("pageSize") int pageSize, @Param("tag") String tag);
+    List<Post> pageQuery(@Param("postType") String postType, @Param("postArea") int postArea,
+                         @Param("pageNumber") int pageNumber, @Param("pageSize") int pageSize,
+                         @Param("tag") String tag, @Param("userId") Integer userId);
 
-    Integer countByTypeTagArea(@Param("postType") String postType, @Param("tag") String tag, @Param("postArea") Integer postArea);
+    Integer countByTypeTagAreaUser(@Param("postType") String postType, @Param("tag") String tag,
+                               @Param("postArea") Integer postArea, @Param("userId") Integer userId);
 
     @Select("SELECT count(*) FROM posts")
     Integer count();
@@ -41,10 +43,16 @@ public interface PostMapper {
     @Select("SELECT * FROM posts WHERE post_id = #{postId}")
     Post searchPostById(Integer postId);
 
-    List<String> searchAllTags(@Param("pageNumber") int pageNumber, @Param("pageSize") int pageSize);
+    List<String> searchAllTagsPage(@Param("pageNumber") int pageNumber, @Param("pageSize") int pageSize);
 
     @Select("SELECT count(DISTINCT tag) FROM posttags")
     Integer countTags();
 
     void insertComment(Comment comment);
+
+    @Select("SELECT DISTINCT tag FROM posttags")
+    List<String> searchAllTags();
+
+    @Select("SELECT * FROM posts WHERE post_type = #{postType}")
+    List<Post> searchAllPosts(String postType);
 }

@@ -1,10 +1,13 @@
 package com.bbs.service;
 
+import com.bbs.dto.UserDto;
 import com.bbs.dto.UserTagDto;
 import com.bbs.entity.User;
 import com.bbs.mapper.UserMapper;
+import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.text.SimpleDateFormat;
 import java.time.Instant;
@@ -43,7 +46,9 @@ public class UserService {
     }
 
     public User findUserById(Integer userId) {
-        return userMapper.findById(userId);
+        User user = userMapper.findById(userId);
+        user.setPassword("");
+        return user;
     }
 
     public void deleteUserById(Integer userId) {
@@ -65,5 +70,15 @@ public class UserService {
 
     public void focusTag(UserTagDto userTagDto) {
         userMapper.insertUserTag(userTagDto);
+    }
+
+    public void cancelFocusTag(UserTagDto userTagDto) {
+        userMapper.deleteUserTag(userTagDto);
+    }
+
+    public String uploadAvatar(MultipartFile img, Integer userId) {
+        String url = PostService.uploadFile(img);
+        userMapper.updateAvatar(url, userId);
+        return url;
     }
 }

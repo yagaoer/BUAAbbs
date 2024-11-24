@@ -5,6 +5,7 @@ import com.bbs.dto.AuthorDto;
 import com.bbs.dto.LikeBookmarkDto;
 import com.bbs.dto.PostContentDto;
 import com.bbs.dto.PostDto;
+import com.bbs.entity.LikeBookmark;
 import com.bbs.entity.Post;
 import com.bbs.entity.User;
 import com.bbs.mapper.*;
@@ -16,6 +17,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+
+import static com.bbs.service.PostService.removeHtmlTags;
 
 @Service
 public class LikeService {
@@ -35,16 +38,21 @@ public class LikeService {
     private BookmarkMapper bookmarkMapper;
 
     public void createLike(LikeBookmarkDto likeBookmarkDto) {
-        likeMapper.insertLike(likeBookmarkDto);
+        LikeBookmark likeBookmark = new LikeBookmark();
+        likeBookmark.setUserId(likeBookmarkDto.getUserId());
+        likeBookmark.setPostId(likeBookmarkDto.getPostId());
+        likeBookmark.setCreateTime(LocalDateTime.now());
+        likeMapper.insertLike(likeBookmark);
     }
 
     public List<PostDto> getPosts(Integer userId) {
-        List<Post> posts = likeMapper.getPostsByUserId(userId);
+        List<Integer> postIds = likeMapper.getPostsByUserId(userId);
         List<PostDto> postDtos = new ArrayList<>();
 
-        for (int i = 0; i < posts.size(); i++) {
+        for (int i = 0; i < postIds.size(); i++) {
             // postId postTitle postPublishDate;
-            Post post = posts.get(i);
+
+            Post post = postMapper.searchPostById(postIds.get(i));
             PostDto postDto = new PostDto();
             postDto.setPostId(post.getPostId());
             postDto.setPostTitle(post.getPostTitle());
@@ -67,13 +75,7 @@ public class LikeService {
                 String type = postContentDtos.get(0).getType();
                 String data = postContentDtos.get(0).getData();
                 if (type.equals("text")) {
-                    String regx = "(<.+?>)|(</.+?>)";
-                    String res = data;
-                    Matcher matcher = Pattern.compile(regx).matcher(res);
-                    while (matcher.find()) {
-                        // 替换图片
-                        res = matcher.replaceAll("").replace(" ", "");
-                    }
+                    String res = removeHtmlTags(data);
                     if (res.length() > 20) {
                         postDto.setPostSummary(data.substring(0, 20) + "...");
                     } else {

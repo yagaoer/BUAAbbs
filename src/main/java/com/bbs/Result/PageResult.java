@@ -9,7 +9,7 @@ import java.util.List;
 @AllArgsConstructor
 public class PageResult implements Serializable {
 
-    private Integer postsTotal; //总记录数
+    private Integer total; //总记录数
 
     private List records; //当前页数据集合
 

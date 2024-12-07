@@ -17,6 +17,4 @@ public class Comment {
     private Integer userId;
     private String content;
     private LocalDateTime createdAt;
-
-    // Getters and Setters
 }

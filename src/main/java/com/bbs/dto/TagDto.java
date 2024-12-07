@@ -13,4 +13,9 @@ public class TagDto {
     private String tag;
     private Integer tagPersonNum;
     private Boolean isFocus;
+    private String url;
+
+    public TagDto(String url) {
+        this.url = url;
+    }
 }

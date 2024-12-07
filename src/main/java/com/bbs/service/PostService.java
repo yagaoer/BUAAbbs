@@ -4,9 +4,9 @@ import com.bbs.Result.PageResult;
 import com.bbs.dto.*;
 import com.bbs.entity.*;
 import com.bbs.mapper.*;
+import org.jsoup.Jsoup;
 import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -17,6 +17,7 @@ import java.io.StringReader;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Random;
 
 @Service
 public class PostService {
@@ -87,18 +88,17 @@ public class PostService {
     }
 
     public PageResult getHot(String postType, String hotType) {
-        List<Post> posts = postMapper.searchAllPosts(postType);
-        List<PostDto> postDtos = getPostDtos(posts);
+        List<Post> posts = new ArrayList<>();
         if (hotType.equals("like")) {
-            postDtos.sort((o1, o2) -> Integer.compare(o2.getPostLikeNum(), o1.getPostLikeNum()));
+            posts = postMapper.queryHot(postType, 1, 0, 0, 0);
         } else if (hotType.equals("bookmark")) {
-            postDtos.sort((o1, o2) -> Integer.compare(o2.getPostBookmarkNum(), o1.getPostBookmarkNum()));
+            posts = postMapper.queryHot(postType, 0, 1, 0, 0);
         } else if (hotType.equals("comment")) {
-            postDtos.sort((o1, o2) -> Integer.compare(o2.getPostCommentNum(), o1.getPostCommentNum()));
+            posts = postMapper.queryHot(postType, 0, 0, 1, 0);
         } else {
-            postDtos.sort((o1, o2) -> Integer.compare(o2.getPostLikeNum() + o2.getPostBookmarkNum() + o2.getPostCommentNum()
-                    , o1.getPostLikeNum() + o1.getPostBookmarkNum() + o1.getPostCommentNum()));
+            posts = postMapper.queryHot(postType, 0, 0, 0, 1);
         }
+        List<PostDto> postDtos = getPostDtos(posts);
         return new PageResult(postDtos.size(), postDtos);
     }
 
@@ -118,6 +118,7 @@ public class PostService {
             User user = userMapper.findById(post.getUserId());
             authorDto.setAvatar(user.getAvatar());
             authorDto.setName(user.getUsername());
+            authorDto.setId(user.getId());
             postDto.setPostAuthor(authorDto);
 
             // postTags
@@ -130,28 +131,17 @@ public class PostService {
                 String type = postContentDtos.get(0).getType();
                 String data = postContentDtos.get(0).getData();
                 if (type.equals("text")) {
-//                    String regx = "(<.+?>)|(</.+?>)";
-//                    String res = data;
-//                    Matcher matcher = Pattern.compile(regx).matcher(res);
-//                    while (matcher.find()) {
-//                        // 替换图片
-//                        res = matcher.replaceAll("").replace(" ", "");
-//                    }
-                    String res = removeHtmlTags(data);
-                    if (res.length() > 20) {
-                        postDto.setPostSummary(data.substring(0, 20) + "...");
-                    } else {
-                        postDto.setPostSummary(res + "...");
-                    }
+                    String res = Jsoup.parse(data).text();
+                    postDto.setPostSummary(res.substring(0, Math.min(20, res.length())) + "...");
                 } else {
                     postDto.setPostSummary("[图片]");
                 }
             }
 
             // postCommentNum postLikeNum postBookmarkNum
-            postDto.setPostCommentNum(commentMapper.countByPostId(postDto.getPostId()));
-            postDto.setPostLikeNum(likeMapper.countByPostId(postDto.getPostId()));
-            postDto.setPostBookmarkNum(bookmarkMapper.countByPostId(postDto.getPostId()));
+            postDto.setPostCommentNum(post.getPostCommentNum());
+            postDto.setPostLikeNum(post.getPostLikeNum());
+            postDto.setPostBookmarkNum(post.getPostBookmarkNum());
             postDtos.add(postDto);
         }
         return postDtos;
@@ -160,8 +150,13 @@ public class PostService {
     public PostDetailDto getPostDetailById(Integer postId, Integer userId) {
         Post post = postMapper.searchPostById(postId);
 
-        // postId postTitle postPublishDate;
+        PostDetailDto postDetailDto = getPostDetailDto(post);
+        return postDetailDto;
+    }
+
+    public PostDetailDto getPostDetailDto(Post post) {
         PostDetailDto postDetailDto = new PostDetailDto();
+        // postId postTitle postPublishDate;
         postDetailDto.setPostId(post.getPostId());
         postDetailDto.setPostTitle(post.getPostTitle());
         postDetailDto.setPostPublishDate(post.getCreatedAt());
@@ -171,6 +166,7 @@ public class PostService {
         User postUser = userMapper.findById(post.getUserId());
         postAuthor.setAvatar(postUser.getAvatar());
         postAuthor.setName(postUser.getUsername());
+        postAuthor.setId(postUser.getId());
         postDetailDto.setPostAuthor(postAuthor);
 
         // postTags
@@ -178,15 +174,13 @@ public class PostService {
         postDetailDto.setPostTags(postTags);
 
         // postCommentNum postLikeNum postBookmarkNum
-        postDetailDto.setPostCommentNum(commentMapper.countByPostId(postId));
-        postDetailDto.setPostLikeNum(likeMapper.countByPostId(postId));
-        postDetailDto.setPostBookmarkNum(bookmarkMapper.countByPostId(postId));
+        postDetailDto.setPostCommentNum(post.getPostCommentNum());
+        postDetailDto.setPostLikeNum(post.getPostLikeNum());
+        postDetailDto.setPostBookmarkNum(post.getPostBookmarkNum());
 
         // isLiked isBookmarked
-        LikeBookmarkDto likeDto = likeMapper.selectRecord(userId, postId);
-        LikeBookmarkDto bookmarkDto = bookmarkMapper.selectRecord(userId, postId);
-        postDetailDto.setIsLiked(likeDto != null);
-        postDetailDto.setIsBookmarked(bookmarkDto != null);
+        postDetailDto.setIsLiked(false);
+        postDetailDto.setIsBookmarked(false);
 
         // postContents
         List<PostContentDto> postContentDtos = postMapper.searchPostContents(post.getPostId());
@@ -194,24 +188,31 @@ public class PostService {
 
         // comments
         List<Comment> comments = commentMapper.searchComments(post.getPostId());
+        List<CommentDto> commentDtos = getCommentDtos(comments);
+
+        postDetailDto.setComments(commentDtos);
+        return postDetailDto;
+    }
+
+    public List<CommentDto> getCommentDtos(List<Comment> comments) {
         List<CommentDto> commentDtos = new ArrayList<>();
         for (Comment comment : comments) {
             CommentDto commentDto = new CommentDto();
             // cmtId cmtContent cmtPublishDate
             commentDto.setCmtId(comment.getCommentId());
-            commentDto.setCmtContent(commentDto.getCmtContent());
+            commentDto.setCmtContent(comment.getContent());
             commentDto.setCmtPublishDate(comment.getCreatedAt());
             // cmtAuthor
             AuthorDto cmtAuthor = new AuthorDto();
             User cmtUser = userMapper.findById(comment.getUserId());
             cmtAuthor.setAvatar(cmtUser.getAvatar());
             cmtAuthor.setName(cmtUser.getUsername());
+            cmtAuthor.setId(cmtUser.getId());
             commentDto.setCmtAuthor(cmtAuthor);
 
             commentDtos.add(commentDto);
         }
-        postDetailDto.setComments(commentDtos);
-        return postDetailDto;
+        return commentDtos;
     }
 
     public PageResult getTags(Integer userId, int pageNumber, int pageSize) {
@@ -219,7 +220,7 @@ public class PostService {
         List<String> tags = postMapper.searchAllTagsPage(pageNumber, pageSize);
 
         for (int i = 0; i < tags.size(); i++) {
-            TagDto tagDto = new TagDto();
+            TagDto tagDto = new TagDto(getRandomImgUrl());
             tagDto.setTag(tags.get(i));
             tagDto.setTagPersonNum(userMapper.countTagFocus(tags.get(i)));
             UserTagDto userTagDto = userMapper.selectRecord(userId, tags.get(i));
@@ -234,7 +235,7 @@ public class PostService {
         List<String> tags = postMapper.searchAllTags();
 
         for (int i = 0; i < tags.size(); i++) {
-            TagDto tagDto = new TagDto();
+            TagDto tagDto = new TagDto(getRandomImgUrl());
             tagDto.setTag(tags.get(i));
             tagDto.setTagPersonNum(userMapper.countTagFocus(tags.get(i)));
             UserTagDto userTagDto = userMapper.selectRecord(userId, tags.get(i));
@@ -242,7 +243,7 @@ public class PostService {
             tagDtos.add(tagDto);
         }
         tagDtos.sort((o1, o2) -> Integer.compare(o2.getTagPersonNum(), o1.getTagPersonNum()));
-        return new PageResult(postMapper.countTags(), tagDtos);
+        return new PageResult(tags.size(), tagDtos.subList(0, Math.min(10, tagDtos.size())));
     }
 
     public CommentDto createComment(CreateCommentDto createCommentDto) {
@@ -264,6 +265,7 @@ public class PostService {
         User cmtUser = userMapper.findById(comment.getUserId());
         cmtAuthor.setAvatar(cmtUser.getAvatar());
         cmtAuthor.setName(cmtUser.getUsername());
+        cmtAuthor.setId(cmtUser.getId());
         commentDto.setCmtAuthor(cmtAuthor);
 
         return commentDto;
@@ -293,20 +295,34 @@ public class PostService {
             List<Post> posts = postMapper.pageQuery(findType, 0, 0, 0, null, null);
             List<PostDto> postDtos = getPostDtos(posts);
             postDtos.removeIf(postDto -> !postDto.getPostTitle().contains(target));
-            return new PageResult(postDtos.size(), postDtos);
+            return new PageResult(postDtos.size(), postDtos.subList(0, Math.min(10, postDtos.size())));
         } else if (findType.equals("user")) {
             List<User> users = userMapper.findAll();
             users.removeIf(user -> !user.getUsername().contains(target));
             for (int i = 0; i < users.size(); i++) {
                 users.get(i).setPassword("");
             }
-            return new PageResult(users.size(), users);
+            return new PageResult(users.size(), users.subList(0, Math.min(10, users.size())));
+        } else if (findType.equals("tag")) {
+            List<String> tags = postMapper.searchAllTags();
+            tags.removeIf(s -> !s.contains(target));
+            return new PageResult(tags.size(), tags.subList(0, Math.min(10, tags.size())));
         } else {
             return new PageResult(0, null);
         }
     }
 
-    public static String uploadFile(MultipartFile file) {
+    public String getRandomImgUrl() {
+        Random random = new Random();
+        // 生成一个 0 到 35 的随机整数（包括 35）
+        int randomNumber = random.nextInt(36); // 36 是上限，生成范围是 0 到 35
+        // 将整数转换为字符串
+        String randomImgName = String.valueOf(randomNumber);
+
+        return imgUrl + randomImgName + ".jpg";
+    }
+
+    public String uploadFile(MultipartFile file) {
         try {
             if (file != null) {
                 String fileName = System.currentTimeMillis() + file.getOriginalFilename();
@@ -326,5 +342,78 @@ public class PostService {
             e.printStackTrace();
         }
         return "error";
+    }
+
+    public String uploadImg(MultipartFile img) {
+        String url = uploadFile(img);
+        return url;
+    }
+
+    public void deletePost(Integer postId) {
+//        likeMapper.deleteByPostId(postId);
+//        bookmarkMapper.deleteByPostId(postId);
+//        postMapper.deleteCommentByPostId(postId);
+//        postMapper.deletePostContentByPostId(postId);
+//        postMapper.deletePostTagsByPostId(postId);
+        postMapper.deletePost(postId);
+    }
+
+    public void deleteCmt(Integer cmtId) {
+        postMapper.deleteCommentByCmtId(cmtId);
+    }
+
+    public Integer addReport(Report report) {
+        if (report.getMessage() == null) {
+            report.setMessage("");
+        }
+        report.setCreatedAt(LocalDateTime.now());
+        postMapper.insertReport(report);
+        return report.getReportId();
+    }
+
+    public PageResult getReports(String reportType, int reason, int pageNumber, int pageSize) {
+        if (reportType.equals("post") || reportType.equals("problem")) {
+            List<Post> posts = postMapper.pageQueryPostReport(reportType, reason, pageNumber, pageSize);
+            List<PostDto> postDtos = getPostDtos(posts);
+            return new PageResult(postMapper.countReport(reportType, reason), postDtos);
+        } else if (reportType.equals("comment")) {
+            List<Comment> comments = postMapper.pageQueryCommentReport(reportType, reason, pageNumber, pageSize);
+            List<CommentDto> commentDtos = getCommentDtos(comments);
+            return new PageResult(postMapper.countReport(reportType, reason), commentDtos);
+        } else if (reportType.equals("user")) {
+            List<User> users = postMapper.pageQueryUserReport(reportType, reason, pageNumber, pageSize);
+            return new PageResult(postMapper.countReport(reportType, reason), users);
+        } else {
+            return new PageResult(0, null);
+        }
+    }
+
+    public ReportDto getReportDetail(Integer reportId) {
+        Report report = postMapper.searchReportById(reportId);
+        ReportDto reportDto = new ReportDto();
+
+        // reportId reportType reason message createdAt
+        reportDto.setReportId(report.getReportId());
+        reportDto.setReportType(report.getReportType());
+        reportDto.setReason(report.getReason());
+        reportDto.setMessage(report.getMessage());
+        reportDto.setCreatedAt(report.getCreatedAt());
+
+        // reportTarget
+        if (report.getReportType().equals("post") || report.getReportType().equals("problem")) {
+            reportDto.setReportTarget(getPostDetailDto(postMapper.searchPostById(report.getTargetId())));
+        } else if (report.getReportType().equals("comment")) {
+            reportDto.setReportTarget(commentMapper.searchCommentById(report.getTargetId()));
+        } else if (report.getReportType().equals("user")) {
+            reportDto.setReportTarget(userMapper.findById(report.getTargetId()));
+        } else {
+            reportDto.setReportTarget(null);
+        }
+
+        // reporter
+        User user = userMapper.findById(report.getUserId());
+        AuthorDto authorDto = new AuthorDto(user.getAvatar(), user.getUsername(), user.getId());
+        reportDto.setReporter(authorDto);
+        return reportDto;
     }
 }

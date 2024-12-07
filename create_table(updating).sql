@@ -104,3 +104,16 @@ CREATE TABLE chats (
     FOREIGN KEY (from_id) REFERENCES users(id),
     FOREIGN KEY (to_id) REFERENCES users(id)
 );
+
+-- 创建举报表 (reports)
+CREATE TABLE reports (
+    `report_id` int NOT NULL AUTO_INCREMENT,
+    `report_type` varchar(10) NOT NULL,
+    `target_id` int NOT NULL,
+    `user_id` int NOT NULL,
+    `reason` int NOT NULL,
+    `message` VARCHAR(255) NOT NULL,
+    `created_at` datetime DEFAULT NULL,
+    PRIMARY KEY (`report_id`),
+    FOREIGN KEY (user_id) REFERENCES users(id)
+);

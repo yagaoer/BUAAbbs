@@ -16,9 +16,9 @@ public class Post {
     private Integer userId;
     private Integer postArea;
     private String postType;
-    //private String content;
     private String postTitle;
     private LocalDateTime createdAt;
-
-    // Getters and Setters
+    private Integer postCommentNum;
+    private Integer postLikeNum;
+    private Integer postBookmarkNum;
 }

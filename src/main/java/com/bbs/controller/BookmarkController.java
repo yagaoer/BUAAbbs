@@ -1,6 +1,7 @@
 package com.bbs.controller;
 
 import com.bbs.Result.CommonResult;
+import com.bbs.Result.PageResult;
 import com.bbs.dto.LikeBookmarkDto;
 import com.bbs.dto.PostDto;
 import com.bbs.service.BookmarkService;
@@ -41,13 +42,15 @@ public class BookmarkController {
     }
 
     /**
-     * 获取用户收藏的帖子
+     * 获取用户收藏的帖子分页
      * @param userId
+     * @param pageNumber
+     * @param pageSize
      * @return
      */
-    @GetMapping("/user/{userId}")
-    public CommonResult pageGetByUser(@PathVariable Integer userId) {
-        List<PostDto> postDtos = bookmarkService.getPosts(userId);
-        return CommonResult.success(postDtos);
+    @GetMapping("/user/{userId}/{pageNumber}/{pageSize}")
+    public CommonResult pageGetByUser(@PathVariable Integer userId, @PathVariable int pageNumber, @PathVariable int pageSize) {
+        PageResult result = bookmarkService.getPosts(userId, pageNumber, pageSize);
+        return CommonResult.success(result);
     }
 }

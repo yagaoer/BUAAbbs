@@ -19,9 +19,12 @@ public interface CommentMapper {
     @Select("SELECT * FROM comments WHERE post_id = #{postId}")
     List<Comment> findByPostId(Integer postId);
 
-    @Select("SELECT * FROM comments WHERE post_id = #{postId}")
+    @Select("SELECT * FROM comments WHERE post_id = #{postId} ORDER BY created_at DESC")
     List<Comment> searchComments(Integer postId);
 
     @Select("SELECT count(*) FROM comments WHERE post_id = #{postId}")
     Integer countByPostId(Integer postId);
+
+    @Select("SELECT * FROM comments WHERE comment_id = #{targetId}")
+    Comment searchCommentById(Integer targetId);
 }

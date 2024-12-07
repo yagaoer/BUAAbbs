@@ -2,6 +2,7 @@ package com.bbs.controller;
 
 
 import com.bbs.Result.CommonResult;
+import com.bbs.Result.PageResult;
 import com.bbs.dto.AuthorDto;
 import com.bbs.dto.ChatDto;
 import com.bbs.dto.UserDto;
@@ -49,9 +50,21 @@ public class ChatController {
      * @param userId2
      * @return
      */
-    @GetMapping("/getChats/{userId1}/{userId2}")
-    public CommonResult getChats(@PathVariable Integer userId1, @PathVariable Integer userId2) {
-        List<Chat> chats = chatService.geChats(userId1, userId2);
-        return CommonResult.success(chats);
+    @GetMapping("/getChats/{userId1}/{userId2}/{pageNumber}/{pageSize}")
+    public CommonResult getChats(@PathVariable Integer userId1, @PathVariable Integer userId2,
+                                 @PathVariable int pageNumber, @PathVariable int pageSize) {
+        PageResult result = chatService.geChats(userId1, userId2, pageNumber, pageSize);
+        return CommonResult.success(result);
+    }
+
+    /**
+     * 群发
+     * @param chatDto
+     * @return
+     */
+    @PostMapping("/addAll")
+    public CommonResult addAll(@RequestBody ChatDto chatDto) {
+        chatService.addAll(chatDto);
+        return CommonResult.success("发送成功");
     }
 }

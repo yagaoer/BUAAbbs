@@ -1,6 +1,7 @@
 package com.bbs.service;
 
 
+import com.bbs.Result.PageResult;
 import com.bbs.dto.AuthorDto;
 import com.bbs.dto.ChatDto;
 import com.bbs.dto.UserDto;
@@ -14,6 +15,7 @@ import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 @Service
@@ -32,7 +34,7 @@ public class ChatService {
             user.setPassword("");
             relations.add(user);
         }
-        return relations;
+        return relations.subList(0, Math.min(10, relations.size()));
     }
 
     public void add(ChatDto chatDto) {
@@ -48,8 +50,23 @@ public class ChatService {
         chatMapper.insert(chat);
     }
 
-    public List<Chat> geChats(Integer userId1, Integer userId2) {
-        List<Chat> chats = chatMapper.selectAll(userId1, userId2);
-        return chats;
+    public PageResult geChats(Integer userId1, Integer userId2, int pageNumber, int pageSize) {
+        List<Chat> chats = chatMapper.selectAll(userId1, userId2, pageNumber, pageSize);
+        Collections.reverse(chats);
+        return new PageResult(chatMapper.count(userId1, userId2), chats);
+    }
+
+    public void addAll(ChatDto chatDto) {
+        List<User> users = userMapper.findAll();
+//        List<Chat> chats = new ArrayList<>();
+        for (int i = 0; i < users.size(); i++) {
+            Chat chat = new Chat();
+            chat.setFromId(chatDto.getFromId());
+            chat.setToId(users.get(i).getId());
+            chat.setMessage(chatDto.getMessage());
+            chat.setCreatedAt(LocalDateTime.now());
+            chatMapper.insert(chat);
+        }
+//        chatMapper.insertAll(chats);
     }
 }

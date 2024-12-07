@@ -21,14 +21,24 @@
         INSERT INTO comments (post_id, user_id, content, created_at)
         VALUES (#{postId}, #{userId}, #{content}, #{createdAt})
     </insert>
+    <insert id="insertReport" useGeneratedKeys="true" keyProperty="reportId">
+        INSERT INTO reports (report_id, report_type, target_id, user_id, reason, message, created_at)
+        VALUES (#{reportId}, #{reportType}, #{targetId}, #{userId}, #{reason}, #{message}, #{createdAt})
+    </insert>
     <select id="pageQuery" resultType="com.bbs.entity.Post">
         SELECT
-        distinct posts.post_id, posts.user_id, posts.post_area, posts.post_type, posts.post_title, posts.created_at
+        distinct posts.post_id, posts.user_id, posts.post_area, posts.post_type, posts.post_title, posts.created_at,
+        COUNT(distinct likes.id) AS post_like_num,  -- 点赞数量
+        COUNT(distinct bookmarks.id) AS post_bookmark_num,  -- 收藏数量
+        COUNT(distinct comments.comment_id) AS post_comment_num  -- 评论数量
         FROM posts
         <if test="tag != null">
             JOIN posttags
             ON posts.post_id = posttags.post_id
         </if>
+        LEFT JOIN likes ON posts.post_id = likes.post_id  -- 左连接点赞表
+        LEFT JOIN bookmarks ON posts.post_id = bookmarks.post_id  -- 左连接收藏表
+        LEFT JOIN comments ON posts.post_id = comments.post_id  -- 左连接评论表
         WHERE 1=1
         <if test="userId != null">
             AND posts.user_id = #{userId}
@@ -42,6 +52,8 @@
         <if test="postArea != 0">
             AND posts.post_area = #{postArea}
         </if>
+        GROUP BY
+        posts.post_id
         ORDER BY posts.created_at DESC
         <if test="pageSize != 0">
             LIMIT ${pageSize*(pageNumber-1)},#{pageSize}
@@ -55,7 +67,9 @@
     </select>
     <select id="searchAllTagsPage" resultType="java.lang.String">
         SELECT DISTINCT tag FROM posttags
-        LIMIT ${pageSize*(pageNumber-1)},#{pageSize}
+        <if test="pageSize != 0">
+            LIMIT ${pageSize*(pageNumber-1)},#{pageSize}
+        </if>
     </select>
     <select id="countByTypeTagAreaUser" resultType="java.lang.Integer">
         SELECT count(distinct posts.post_id)
@@ -76,6 +90,235 @@
         </if>
         <if test="userId != null">
             AND posts.user_id = #{userId}
+        </if>
+    </select>
+    <select id="pageQueryLikeByUserId" resultType="com.bbs.entity.Post">
+        SELECT
+        posts.post_id,
+        posts.user_id,
+        posts.post_area,
+        posts.post_type,
+        posts.post_title,
+        posts.created_at,
+        IFNULL(like_counts.post_like_num, 0) AS post_like_num,  -- 点赞数量
+        IFNULL(bookmark_counts.post_bookmark_num, 0) AS post_bookmark_num,  -- 收藏数量
+        IFNULL(comment_counts.post_comment_num, 0) AS post_comment_num  -- 评论数量
+        FROM
+        posts
+        LEFT JOIN (
+        SELECT post_id, COUNT(id) AS post_like_num
+        FROM likes
+        GROUP BY post_id
+        ) AS like_counts ON posts.post_id = like_counts.post_id  -- 聚合后的点赞数量
+
+        LEFT JOIN (
+        SELECT post_id, COUNT(id) AS post_bookmark_num
+        FROM bookmarks
+        GROUP BY post_id
+        ) AS bookmark_counts ON posts.post_id = bookmark_counts.post_id  -- 聚合后的收藏数量
+
+        LEFT JOIN (
+        SELECT post_id, COUNT(comment_id) AS post_comment_num
+        FROM comments
+        GROUP BY post_id
+        ) AS comment_counts ON posts.post_id = comment_counts.post_id  -- 聚合后的评论数量
+
+        JOIN likes ON posts.post_id = likes.post_id  -- 连接 likes 表以获取 create_time
+
+        WHERE 1=1
+        <if test="userId != null">
+            AND likes.user_id = #{userId}
+        </if>
+
+        ORDER BY likes.create_time DESC
+        <if test="pageSize != 0">
+            LIMIT ${pageSize*(pageNumber-1)}, #{pageSize}
+        </if>
+    </select>
+    <select id="pageQueryBookmarkByUserId" resultType="com.bbs.entity.Post">
+        SELECT
+        posts.post_id,
+        posts.user_id,
+        posts.post_area,
+        posts.post_type,
+        posts.post_title,
+        posts.created_at,
+        IFNULL(like_counts.post_like_num, 0) AS post_like_num,  -- 点赞数量
+        IFNULL(bookmark_counts.post_bookmark_num, 0) AS post_bookmark_num,  -- 收藏数量
+        IFNULL(comment_counts.post_comment_num, 0) AS post_comment_num  -- 评论数量
+        FROM
+        posts
+        LEFT JOIN (
+        SELECT post_id, COUNT(id) AS post_like_num
+        FROM likes
+        GROUP BY post_id
+        ) AS like_counts ON posts.post_id = like_counts.post_id  -- 聚合后的点赞数量
+
+        LEFT JOIN (
+        SELECT post_id, COUNT(id) AS post_bookmark_num
+        FROM bookmarks
+        GROUP BY post_id
+        ) AS bookmark_counts ON posts.post_id = bookmark_counts.post_id  -- 聚合后的收藏数量
+
+        LEFT JOIN (
+        SELECT post_id, COUNT(comment_id) AS post_comment_num
+        FROM comments
+        GROUP BY post_id
+        ) AS comment_counts ON posts.post_id = comment_counts.post_id  -- 聚合后的评论数量
+
+        JOIN bookmarks ON posts.post_id = bookmarks.post_id  -- 连接 bookmarks 表以获取 create_time
+
+        WHERE 1=1
+        <if test="userId != null">
+            AND bookmarks.user_id = #{userId}
+        </if>
+
+        ORDER BY bookmarks.create_time DESC
+        <if test="pageSize != 0">
+            LIMIT ${pageSize*(pageNumber-1)}, #{pageSize}
+        </if>
+    </select>
+    <select id="searchPostById" resultType="com.bbs.entity.Post">
+        SELECT posts.post_id, posts.user_id, posts.post_area, posts.post_type, posts.post_title, posts.created_at,
+        COUNT(likes.id) AS post_like_num,  -- 点赞数量
+        COUNT(bookmarks.id) AS post_bookmark_num,  -- 收藏数量
+        COUNT(comments.comment_id) AS post_comment_num  -- 评论数量
+        FROM posts
+        LEFT JOIN likes ON posts.post_id = likes.post_id  -- 左连接点赞表
+        LEFT JOIN bookmarks ON posts.post_id = bookmarks.post_id  -- 左连接收藏表
+        LEFT JOIN comments ON posts.post_id = comments.post_id  -- 左连接评论表
+        WHERE 1=1
+        <if test="postId != null">
+            AND posts.post_id = #{postId}
+        </if>
+    </select>
+    <select id="queryHot" resultType="com.bbs.entity.Post">
+        SELECT
+        distinct posts.post_id, posts.user_id, posts.post_area, posts.post_type, posts.post_title, posts.created_at,
+        COUNT(likes.id) AS post_like_num,  -- 点赞数量
+        COUNT(bookmarks.id) AS post_bookmark_num,  -- 收藏数量
+        COUNT(comments.comment_id) AS post_comment_num  -- 评论数量
+        FROM posts
+        LEFT JOIN likes ON posts.post_id = likes.post_id  -- 左连接点赞表
+        LEFT JOIN bookmarks ON posts.post_id = bookmarks.post_id  -- 左连接收藏表
+        LEFT JOIN comments ON posts.post_id = comments.post_id  -- 左连接评论表
+        WHERE 1=1
+        <if test="postType != null">
+            AND posts.post_type = #{postType}
+        </if>
+        GROUP BY
+        posts.post_id,
+        posts.user_id,
+        posts.post_area,
+        posts.post_type,
+        posts.post_title,
+        posts.created_at
+        <if test="like != 0">
+            ORDER BY post_like_num DESC,  -- 按点赞数量排序
+        </if>
+        <if test="bookmark != 0">
+            ORDER BY post_bookmark_num DESC,  -- 按点赞数量排序
+        </if>
+        <if test="comment != 0">
+            ORDER BY post_comment_num DESC,  -- 按点赞数量排序
+        </if>
+        <if test="all != 0">
+            ORDER BY post_like_num + post_bookmark_num + post_comment_num DESC,  -- 按点赞数量排序
+        </if>
+        posts.created_at DESC
+        LIMIT 10  -- 只返回点赞数量最多的10条帖子
+    </select>
+    <select id="pageQueryPostReport" resultType="com.bbs.entity.Post">
+        SELECT
+        posts.post_id,
+        posts.user_id,
+        posts.post_area,
+        posts.post_type,
+        posts.post_title,
+        posts.created_at,
+        IFNULL(like_counts.post_like_num, 0) AS post_like_num,  -- 点赞数量
+        IFNULL(bookmark_counts.post_bookmark_num, 0) AS post_bookmark_num,  -- 收藏数量
+        IFNULL(comment_counts.post_comment_num, 0) AS post_comment_num  -- 评论数量
+        FROM
+        posts
+        LEFT JOIN (
+        SELECT post_id, COUNT(id) AS post_like_num
+        FROM likes
+        GROUP BY post_id
+        ) AS like_counts ON posts.post_id = like_counts.post_id  -- 聚合后的点赞数量
+
+        LEFT JOIN (
+        SELECT post_id, COUNT(id) AS post_bookmark_num
+        FROM bookmarks
+        GROUP BY post_id
+        ) AS bookmark_counts ON posts.post_id = bookmark_counts.post_id  -- 聚合后的收藏数量
+
+        LEFT JOIN (
+        SELECT post_id, COUNT(comment_id) AS post_comment_num
+        FROM comments
+        GROUP BY post_id
+        ) AS comment_counts ON posts.post_id = comment_counts.post_id  -- 聚合后的评论数量
+
+        JOIN reports ON posts.post_id = reports.target_id  -- 连接 reports 表以获取 create_time
+
+        WHERE 1=1
+        <if test="reportType != null">
+            AND reports.report_type = #{reportType}
+        </if>
+        <if test="reason != 0">
+            AND reports.reason = #{reason}
+        </if>
+
+        ORDER BY reports.created_at DESC
+        <if test="pageSize != 0">
+        LIMIT ${pageSize*(pageNumber-1)}, #{pageSize}
+        </if>
+    </select>
+    <select id="countReport" resultType="java.lang.Integer">
+        SELECT COUNT(report_id)
+        FROM reports
+        WHERE 1=1
+        <if test="reportType != null">
+            AND report_type = #{reportType}
+        </if>
+        <if test="reason != 0">
+            AND reason = #{reason}
+        </if>
+    </select>
+    <select id="pageQueryCommentReport" resultType="com.bbs.entity.Comment">
+        SELECT * FROM comments
+
+        JOIN reports ON comments.comment_id = reports.target_id  -- 连接 reports 表以获取 create_time
+
+        WHERE 1=1
+        <if test="reportType != null">
+            AND reports.report_type = #{reportType}
+        </if>
+        <if test="reason != 0">
+            AND reports.reason = #{reason}
+        </if>
+
+        ORDER BY reports.created_at DESC
+        <if test="pageSize != 0">
+        LIMIT ${pageSize*(pageNumber-1)}, #{pageSize}
+        </if>
+    </select>
+    <select id="pageQueryUserReport" resultType="com.bbs.entity.User">
+        SELECT * FROM users
+
+        JOIN reports ON users.id = reports.target_id  -- 连接 reports 表以获取 create_time
+
+        WHERE 1=1
+        <if test="reportType != null">
+            AND reports.report_type = #{reportType}
+        </if>
+        <if test="reason != 0">
+            AND reports.reason = #{reason}
+        </if>
+
+        ORDER BY reports.created_at DESC
+        <if test="pageSize != 0">
+        LIMIT ${pageSize*(pageNumber-1)}, #{pageSize}
         </if>
     </select>
 </mapper>

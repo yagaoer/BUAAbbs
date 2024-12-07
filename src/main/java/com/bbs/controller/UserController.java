@@ -98,16 +98,16 @@ public class UserController {
         return CommonResult.success(userId, "编辑成功");
     }
 
-    /**
-     * 上传头像
-     * @param img
-     * @return
-     */
-    @PostMapping("/updateAvatar/{userId}")
-    public CommonResult updateAvatar(@RequestParam("avatar") MultipartFile img, @PathVariable Integer userId) {
-        String url = userService.uploadAvatar(img, userId);
-        return CommonResult.success(url, "头像上传成功");
-    }
+//    /**
+//     * 上传头像
+//     * @param img
+//     * @return
+//     */
+//    @PostMapping("/updateAvatar/{userId}")
+//    public CommonResult updateAvatar(@RequestParam("avatar") MultipartFile img, @PathVariable Integer userId) {
+//        String url = userService.uploadAvatar(img, userId);
+//        return CommonResult.success(url, "头像上传成功");
+//    }
 
     /**
      * 用户关注Tag

@@ -12,4 +12,5 @@ import lombok.NoArgsConstructor;
 public class AuthorDto {
     private String avatar;
     private String name;
+    private Integer id;
 }

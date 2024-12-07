@@ -5,11 +5,13 @@ import com.bbs.Result.PageResult;
 import com.bbs.dto.*;
 import com.bbs.entity.Comment;
 import com.bbs.entity.Post;
+import com.bbs.entity.Report;
 import com.bbs.service.CommentService;
 import com.bbs.service.PostService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
 
@@ -136,5 +138,75 @@ public class PostController {
     public CommonResult find(@PathVariable String findType, @PathVariable String target) {
         PageResult result = postService.find(findType, target);
         return CommonResult.success(result);
+    }
+
+    /**
+     * 上传图片
+     * @param img
+     * @return
+     */
+    @PostMapping("/uploadImg")
+    public CommonResult uploadImg(@RequestParam("img") MultipartFile img) {
+        String url = postService.uploadImg(img);
+        return CommonResult.success(url, "图片上传成功");
+    }
+
+    /**
+     * 删除帖子
+     * @param postId
+     * @return
+     */
+    @PostMapping("/delete/{postId}")
+    public CommonResult deletePost(@PathVariable Integer postId) {
+        postService.deletePost(postId);
+        return CommonResult.success("删除帖子成功");
+    }
+
+    /**
+     * 删除评论
+     * @param cmtId
+     * @return
+     */
+    @PostMapping("/deleteCmt/{cmtId}")
+    public CommonResult deleteCmt(@PathVariable Integer cmtId) {
+        postService.deleteCmt(cmtId);
+        return CommonResult.success("删除评论成功");
+    }
+
+    /**
+     * 举报 帖子/问题/用户/评论
+     * @param report
+     * @return
+     */
+    @PostMapping("/addReport")
+    public CommonResult addReport(@RequestBody Report report) {
+        Integer reportId = postService.addReport(report);
+        return CommonResult.success(reportId, "举报成功");
+    }
+
+    /**
+     * 分页查看被举报的所有帖子/问题/用户
+     * @param reportType
+     * @param reason
+     * @param pageNumber
+     * @param pageSize
+     * @return
+     */
+    @GetMapping("/getReport/{reportType}/{reason}/{pageNumber}/{pageSize}")
+    public CommonResult getReports(@PathVariable String reportType, @PathVariable int reason,
+                                   @PathVariable int pageNumber, @PathVariable int pageSize) {
+        PageResult result = postService.getReports(reportType, reason, pageNumber, pageSize);
+        return CommonResult.success(result);
+    }
+
+    /**
+     * 根据id查看详细举报信息
+     * @param reportId
+     * @return
+     */
+    @GetMapping("/getReportDetail/{reportId}")
+    public CommonResult getReportDetail(@PathVariable Integer reportId) {
+        ReportDto reportDto = postService.getReportDetail(reportId);
+        return CommonResult.success(reportDto);
     }
 }

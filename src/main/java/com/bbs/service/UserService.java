@@ -18,6 +18,8 @@ import java.time.ZoneOffset;
 public class UserService {
     @Autowired
     private UserMapper userMapper;
+    private String defaultAvatar = "http://47.93.187.154:8082/imgview/avatar.jpg";
+    private String defaultProfile = "这个人很高冷，什么都没有留下。";
 
     public int register(User user) {
         // 后期加密、jwt令牌
@@ -27,6 +29,8 @@ public class UserService {
         if (userMapper.findByEmail(user.getEmail()) != null) {// 邮箱已存在
             return -2;
         }
+        user.setAvatar(defaultAvatar);
+        user.setProfile(defaultProfile);
         user.setCreatedAt(LocalDateTime.now());
         userMapper.insert(user);
         return userMapper.findByUsername(user.getUsername()).getId();
@@ -76,9 +80,9 @@ public class UserService {
         userMapper.deleteUserTag(userTagDto);
     }
 
-    public String uploadAvatar(MultipartFile img, Integer userId) {
-        String url = PostService.uploadFile(img);
-        userMapper.updateAvatar(url, userId);
-        return url;
-    }
+//    public String uploadAvatar(MultipartFile img, Integer userId) {
+//        String url = PostService.uploadFile(img);
+//        userMapper.updateAvatar(url, userId);
+//        return url;
+//    }
 }

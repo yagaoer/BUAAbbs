@@ -1,6 +1,7 @@
 package com.bbs.controller;
 
 import com.bbs.Result.CommonResult;
+import com.bbs.Result.PageResult;
 import com.bbs.dto.*;
 import com.bbs.service.CommentService;
 import com.bbs.service.LikeService;
@@ -40,13 +41,15 @@ public class LikeController {
     }
 
     /**
-     * 获取用户点赞的帖子
+     * 获取用户点赞的帖子分页
      * @param userId
+     * @param pageNumber
+     * @param pageSize
      * @return
      */
-    @GetMapping("/user/{userId}")
-    public CommonResult pageGetByUser(@PathVariable Integer userId) {
-        List<PostDto> postDtos = likeService.getPosts(userId);
-        return CommonResult.success(postDtos);
+    @GetMapping("/user/{userId}/{pageNumber}/{pageSize}")
+    public CommonResult pageGetByUser(@PathVariable Integer userId, @PathVariable int pageNumber, @PathVariable int pageSize) {
+        PageResult result = likeService.getPosts(userId, pageNumber, pageSize);
+        return CommonResult.success(result);
     }
 }

@@ -1,6 +1,7 @@
 package com.bbs.controller;
 
 import com.bbs.Result.CommonResult;
+import com.bbs.Result.PageResult;
 import com.bbs.dto.UserTagDto;
 import com.bbs.entity.User;
 import com.bbs.service.PostService;
@@ -129,5 +130,17 @@ public class UserController {
     public CommonResult cancelFocusTag(@RequestBody UserTagDto userTagDto) {
         userService.cancelFocusTag(userTagDto);
         return CommonResult.success(userTagDto.getUserId(), "话题取关成功");
+    }
+
+    /**
+     * 获取所有用户
+     * @param pageNumber
+     * @param pageSize
+     * @return
+     */
+    @GetMapping("/getAll/{pageNumber}/{pageSize}")
+    public CommonResult getAll(@PathVariable int pageNumber, @PathVariable int pageSize) {
+        PageResult result = userService.pageQuery(pageNumber, pageSize);
+        return CommonResult.success(result);
     }
 }

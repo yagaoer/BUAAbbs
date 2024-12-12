@@ -30,6 +30,19 @@ server:
   port: 8082
 
 spring:
+  boot:
+    admin:
+      ## admin 服务端访问地址
+      context-path: /bootAdmin/
+      ## admin 客户端连接服务端
+      client:
+        # 为了显示客户端的ip否则是以主机名显示的，这样需要添加hosts影射。
+        instance:
+          prefer-ip: true
+        url: http://localhost:${server.port}/${spring.boot.admin.context-path}/
+        #username: admin
+        #password: admin@12345
+
   datasource:
 #    url: jdbc:mysql://localhost:3306/buaabbs # 修改成本地数据库
 #    username: root # 用户名
@@ -47,3 +60,20 @@ mybatis:
   configuration:
     #开启驼峰命名
     map-underscore-to-camel-case: true
+
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: "*"
+  endpoint:
+    health:
+      show-details: ALWAYS
+
+## logback日志输出
+logging:
+  # 日志目录, 线上请配置linux 绝对路径 如：/usr/local/work/xijia2/logs
+  filePath: logs
+  # 配置日志路径即可实时输出到 spring-boot-admin 日志管理
+  file: src/main/resources/static/bbs.log

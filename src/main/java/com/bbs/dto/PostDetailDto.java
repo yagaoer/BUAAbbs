@@ -15,6 +15,7 @@ import java.util.List;
 public class PostDetailDto {
     // post
     private Integer postId;
+    private String postType;
     private String postTitle;
     private AuthorDto postAuthor;
     private LocalDateTime postPublishDate;

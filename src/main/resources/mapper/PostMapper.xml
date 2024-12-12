@@ -28,35 +28,35 @@
     <select id="pageQuery" resultType="com.bbs.entity.Post">
         SELECT
         distinct posts.post_id, posts.user_id, posts.post_area, posts.post_type, posts.post_title, posts.created_at,
-        COUNT(distinct likes.id) AS post_like_num,  -- 点赞数量
-        COUNT(distinct bookmarks.id) AS post_bookmark_num,  -- 收藏数量
-        COUNT(distinct comments.comment_id) AS post_comment_num  -- 评论数量
+        COUNT(distinct likes.id) AS post_like_num,  -- 聚合点赞数量
+        COUNT(distinct bookmarks.id) AS post_bookmark_num,  -- 聚合收藏数量
+        COUNT(distinct comments.comment_id) AS post_comment_num  -- 聚合评论数量
         FROM posts
         <if test="tag != null">
             JOIN posttags
-            ON posts.post_id = posttags.post_id
+            ON posts.post_id = posttags.post_id -- 连接帖子-标签表
         </if>
         LEFT JOIN likes ON posts.post_id = likes.post_id  -- 左连接点赞表
         LEFT JOIN bookmarks ON posts.post_id = bookmarks.post_id  -- 左连接收藏表
         LEFT JOIN comments ON posts.post_id = comments.post_id  -- 左连接评论表
         WHERE 1=1
         <if test="userId != null">
-            AND posts.user_id = #{userId}
+            AND posts.user_id = #{userId} -- 帖子发布者
         </if>
         <if test="postType != null">
-            AND posts.post_type = #{postType}
+            AND posts.post_type = #{postType} -- 帖子类型
         </if>
         <if test="tag != null">
-            AND posttags.tag = #{tag}
+            AND posttags.tag = #{tag}  -- 帖子标签
         </if>
         <if test="postArea != 0">
-            AND posts.post_area = #{postArea}
+            AND posts.post_area = #{postArea}  -- 帖子分区
         </if>
         GROUP BY
-        posts.post_id
-        ORDER BY posts.created_at DESC
+        posts.post_id  -- 按照帖子id进行分组
+        ORDER BY posts.created_at DESC -- 发布时间倒序
         <if test="pageSize != 0">
-            LIMIT ${pageSize*(pageNumber-1)},#{pageSize}
+            LIMIT ${pageSize*(pageNumber-1)},#{pageSize} -- 分页
         </if>
     </select>
     <select id="searchPostTags" resultType="java.lang.String">

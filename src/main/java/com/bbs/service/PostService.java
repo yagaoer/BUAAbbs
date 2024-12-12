@@ -110,6 +110,7 @@ public class PostService {
             Post post = posts.get(i);
             PostDto postDto = new PostDto();
             postDto.setPostId(post.getPostId());
+            postDto.setPostType(post.getPostType());
             postDto.setPostTitle(post.getPostTitle());
             postDto.setPostPublishDate(post.getCreatedAt());
 
@@ -159,6 +160,7 @@ public class PostService {
         // postId postTitle postPublishDate;
         postDetailDto.setPostId(post.getPostId());
         postDetailDto.setPostTitle(post.getPostTitle());
+        postDetailDto.setPostType(post.getPostType());
         postDetailDto.setPostPublishDate(post.getCreatedAt());
 
         // postAuthorDto

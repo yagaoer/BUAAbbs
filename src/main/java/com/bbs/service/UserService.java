@@ -1,5 +1,6 @@
 package com.bbs.service;
 
+import com.bbs.Result.PageResult;
 import com.bbs.dto.UserDto;
 import com.bbs.dto.UserTagDto;
 import com.bbs.entity.User;
@@ -13,6 +14,7 @@ import java.text.SimpleDateFormat;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
+import java.util.List;
 
 @Service
 public class UserService {
@@ -78,6 +80,11 @@ public class UserService {
 
     public void cancelFocusTag(UserTagDto userTagDto) {
         userMapper.deleteUserTag(userTagDto);
+    }
+
+    public PageResult pageQuery(int pageNumber, int pageSize) {
+        List<User> users = userMapper.pageQuery(pageNumber, pageSize);
+        return new PageResult(userMapper.count(), users);
     }
 
 //    public String uploadAvatar(MultipartFile img, Integer userId) {

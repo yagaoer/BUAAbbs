@@ -15,4 +15,11 @@
         </set>
         where id = #{id}
     </update>
+    <select id="pageQuery" resultType="com.bbs.entity.User">
+        SELECT * FROM users
+        ORDER BY created_at DESC
+        <if test="pageSize != 0">
+            LIMIT ${pageSize*(pageNumber-1)},#{pageSize}
+        </if>
+    </select>
 </mapper>

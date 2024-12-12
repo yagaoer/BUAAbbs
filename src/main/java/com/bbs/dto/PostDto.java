@@ -14,6 +14,7 @@ import java.util.List;
 @NoArgsConstructor
 public class PostDto {
     private Integer postId;
+    private String postType;
     private String postTitle;
     private AuthorDto postAuthor;
     private LocalDateTime postPublishDate;

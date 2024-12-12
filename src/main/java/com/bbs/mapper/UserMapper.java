@@ -55,4 +55,9 @@ public interface UserMapper {
 
     @Update("UPDATE users SET avatar = #{url} WHERE id = #{userId}")
     void updateAvatar(@Param("url") String url, @Param("userId") Integer userId);
+
+    List<User> pageQuery(@Param("pageNumber") int pageNumber, @Param("pageSize") int pageSize);
+
+    @Select("SELECT count(id) FROM users")
+    Integer count();
 }
